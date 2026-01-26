@@ -1,13 +1,9 @@
 # frozen_string_literal: true
 
-# Example formula for a Go CLI tool distributed via GitHub releases.
-# Copy this file and replace:
-#   - URLs with your actual GitHub release URLs
-#   - SHA256 checksums with actual values (use `shasum -a 256 <file>`)
-#   - Description, homepage, and other metadata
+# Miris CLI Formula
 class Miris < Formula
-  desc 'Miris CLI tool'
-  homepage 'https://github.com/miris-inc/mirissdk'
+  desc 'Miris CLI'
+  homepage 'https://www.miris.com'
   version '0.1.9'
 
   on_macos do
