@@ -2,41 +2,40 @@
 
 # Miris CLI Formula
 class Miris < Formula
-  desc 'Miris CLI'
-  homepage 'https://www.miris.com'
-  version '0.1.9'
+  desc "Command-line client for the Miris 3D streaming platform"
+  homepage "https://www.miris.com"
+  # Publish time (UTC) of the Miris-Inc/miris-cli prd release; the URLs pin that release's commit tag.
+  version "2026.10.14.2349"
 
   on_macos do
     on_arm do
-      url "https://github.com/Miris-Inc/MirisSDK/releases/download/MirisTools%40v#{version}/darwin-arm64.zip"
-      sha256 '2fb417ea3b82a36701dbf228ebe76bc7cd1f94346b98b0236346dd5f7f7051f2'
+      url "https://github.com/Miris-Inc/miris-cli/releases/download/ea2e006/miris_darwin_arm64.zip"
+      sha256 "a606a2319aa4aeed5012da092541d6f4b33cc043148879d74607076d8a7ac993"
     end
 
     on_intel do
-      url "https://github.com/Miris-Inc/MirisSDK/releases/download/MirisTools%40v#{version}/darwin-amd64.zip"
-      sha256 '3003b3a081ce03b905e8d1f3a2edb4ec1984c0404f2340a2784d776e25795ced'
+      url "https://github.com/Miris-Inc/miris-cli/releases/download/ea2e006/miris_darwin_amd64.zip"
+      sha256 "cb93abf106d1e5c2f76c1d2f3cb82efefb44aec7362b8b957ae1061cfdc0730f"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/Miris-Inc/MirisSDK/releases/download/MirisTools%40v#{version}/linux-arm64.zip"
-      sha256 '6f6d204ce6c392d408d92a909e151f380570b519266ec5310e2a05ef1ecf66ce'
+      url "https://github.com/Miris-Inc/miris-cli/releases/download/ea2e006/miris_linux_arm64.tar.gz"
+      sha256 "fc6fe2e216a88d763a108f291a5499b83306988ebc5305b48081ed89726545fb"
     end
 
     on_intel do
-      url "https://github.com/Miris-Inc/MirisSDK/releases/download/MirisTools%40v#{version}/linux-amd64.zip"
-      sha256 '3120013e3dc6a945d529fc18d370073b72c22ce3ffd976654dcdda3f25056112'
+      url "https://github.com/Miris-Inc/miris-cli/releases/download/ea2e006/miris_linux_amd64.tar.gz"
+      sha256 "a9f40d92a5abf7eb45cd7994fbee48cbf4c01a834e038b32dfc9f792c0aabc29"
     end
   end
 
-  conflicts_with 'miris'
-
   def install
-    bin.install 'miris'
+    bin.install "miris"
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/miris --version")
+    assert_match "miris version", shell_output("#{bin}/miris --version")
   end
 end
