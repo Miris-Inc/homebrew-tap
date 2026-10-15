@@ -9,13 +9,18 @@ on:
         description: Show the formula change without opening a PR
         type: boolean
         default: false
+  pull_request:
+    paths:
+      - Formula/miris.rb
+      - scripts/sync-miris-formula.sh
+      - .github/workflows/sync-miris-formula.yml
 
 permissions:
   contents: write
   pull-requests: write
 
 concurrency:
-  group: sync-miris-formula
+  group: sync-miris-formula-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +39,7 @@ jobs:
         run: scripts/sync-miris-formula.sh
 
       - name: Lint the formula
-        if: steps.sync.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true' || github.event_name == 'pull_request'
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_ANALYTICS: "1"
@@ -52,7 +57,9 @@ jobs:
         run: git diff
 
       - name: Open or update the PR
-        if: steps.sync.outputs.changed == 'true' && !inputs.dry_run
+        if: >-
+          steps.sync.outputs.changed == 'true' &&
+          (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
         env:
           SHA: ${{ steps.sync.outputs.sha }}
           VERSION: ${{ steps.sync.outputs.version }}
