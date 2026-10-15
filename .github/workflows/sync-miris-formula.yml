@@ -1,0 +1,85 @@
+name: Sync miris formula
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Show the formula change without opening a PR
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - Formula/miris.rb
+      - scripts/sync-miris-formula.sh
+      - .github/workflows/sync-miris-formula.yml
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-miris-formula-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: automation/sync-miris-formula
+      BASE: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Point the formula at the prd release
+        id: sync
+        run: scripts/sync-miris-formula.sh
+
+      - name: Lint the formula
+        if: steps.sync.outputs.changed == 'true' || github.event_name == 'pull_request'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew tap-new --no-git miris-ci/sync
+          tap_dir=$(brew --repository miris-ci/sync)
+          mkdir -p "$tap_dir/Formula"
+          cp Formula/miris.rb "$tap_dir/Formula/"
+          brew style --formula miris-ci/sync/miris
+          brew audit --strict --formula miris-ci/sync/miris
+
+      - name: Show the change
+        if: steps.sync.outputs.changed == 'true'
+        run: git diff
+
+      - name: Open or update the PR
+        if: >-
+          steps.sync.outputs.changed == 'true' &&
+          (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+        env:
+          SHA: ${{ steps.sync.outputs.sha }}
+          VERSION: ${{ steps.sync.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if git fetch -q origin "$BRANCH" 2>/dev/null &&
+            git diff --quiet FETCH_HEAD -- Formula/miris.rb; then
+            echo "$BRANCH already carries this formula"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          title="chore: point miris formula at miris-cli $SHA"
+          git switch -C "$BRANCH"
+          git commit -qam "$title"
+          git push -q --force origin "$BRANCH"
+          body="Points \`Formula/miris.rb\` at [Miris-Inc/miris-cli@$SHA](https://github.com/Miris-Inc/miris-cli/releases/tag/$SHA), the release prd currently names, as version \`$VERSION\`. Hashes were checked against both the $SHA and prd release digests, and the formula passed \`brew style\` and \`brew audit --strict\`. Opened by [this run]($RUN_URL)."
+          pr=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body "$body"
+          else
+            gh pr create --base "$BASE" --head "$BRANCH" --title "$title" --body "$body"
+          fi
