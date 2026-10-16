@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Point Formula/miris.rb at the commit-tagged miris-cli release that the prd release names.
+# Point Formula/miris.rb at the commit-tagged miris-cli release for the miris build prd serves.
 set -euo pipefail
 
 CLI_REPO="${CLI_REPO:-Miris-Inc/miris-cli}"
 FORMULA="${FORMULA:-Formula/miris.rb}"
+MANIFEST_URL="${MANIFEST_URL:-https://app.miris.com/v1/cli/manifest}"
 ASSETS="miris_darwin_arm64.zip miris_darwin_amd64.zip miris_linux_arm64.tar.gz miris_linux_amd64.tar.gz"
 
 fail() {
@@ -16,13 +17,10 @@ output() {
   if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "$1=$2" >>"$GITHUB_OUTPUT"; fi
 }
 
-prd_json=$(gh api "repos/$CLI_REPO/releases/tags/prd")
-title=$(jq -r .name <<<"$prd_json")
-[[ $title =~ ^prd\ \(([0-9a-f]{7,40})\)$ ]] || fail "prd release title '$title' does not match 'prd (<sha>)'"
-sha=${BASH_REMATCH[1]}
-published=$(jq -r .published_at <<<"$prd_json")
-# Short hashes do not sort, so brew upgrade needs a version derived from when prd last moved.
-new_version=$(jq -rn --arg t "$published" '$t | fromdateiso8601 | strftime("%Y.%m.%d.%H%M")')
+sha=$(curl -fsSL --retry 3 "$MANIFEST_URL" | jq -r '.tools[] | select(.tool == "miris") | .commit')
+[[ $sha =~ ^[0-9a-f]{7,40}$ ]] || fail "$MANIFEST_URL names miris commit '$sha', not a commit hash"
+# Short hashes do not sort, so brew upgrade needs a version stamped when this commit is first seen.
+new_version=$(date -u +%Y.%m.%d.%H%M)
 old_version=$(sed -nE 's/^  version "([^"]+)"$/\1/p' "$FORMULA")
 [ -n "$old_version" ] || fail "no 'version \"...\"' line in $FORMULA"
 
@@ -36,12 +34,7 @@ if [ "$pinned" -eq 4 ]; then
   exit 0
 fi
 
-same_tag=$(grep -cE "/releases/download/$sha/miris_" "$FORMULA" || true)
-if [ "$same_tag" -eq 4 ]; then
-  [[ ! $new_version < $old_version ]] || fail "new version $new_version sorts below $old_version"
-else
-  [[ $new_version > $old_version ]] || fail "new version $new_version does not sort above $old_version"
-fi
+[[ $new_version > $old_version ]] || fail "new version $new_version does not sort above $old_version"
 
 sha_json=$(gh api "repos/$CLI_REPO/releases/tags/$sha")
 tmp=$(mktemp -d)
@@ -56,9 +49,7 @@ for asset in $ASSETS; do
   # shellcheck disable=SC2016
   digest_select='.assets[] | select(.name == $a) | .digest'
   release_digest=$(jq -r --arg a "$asset" "$digest_select" <<<"$sha_json")
-  prd_digest=$(jq -r --arg a "$asset" "$digest_select" <<<"$prd_json")
   [ "$release_digest" = "sha256:$sum" ] || fail "$asset: downloaded sha256 $sum, $sha release says $release_digest"
-  [ "$prd_digest" = "sha256:$sum" ] || fail "$asset: $sha release is $sum but prd release says $prd_digest"
 
   URL="$url" SUM="$sum" ASSET="$asset" perl -0pi -e '
     $n = s{url "[^"]*/\Q$ENV{ASSET}\E"(\s+)sha256 "[0-9a-f]{64}"}{url "$ENV{URL}"$1sha256 "$ENV{SUM}"}g || 0;

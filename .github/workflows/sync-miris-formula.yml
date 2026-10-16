@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Point the formula at the prd release
+      - name: Point the formula at the miris build prd serves
         id: sync
         run: scripts/sync-miris-formula.sh
 
@@ -65,9 +65,10 @@ jobs:
           VERSION: ${{ steps.sync.outputs.version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          # The version is stamped per run, so compare the pinned commit rather than the whole formula.
           if git fetch -q origin "$BRANCH" 2>/dev/null &&
-            git diff --quiet FETCH_HEAD -- Formula/miris.rb; then
-            echo "$BRANCH already carries this formula"
+            [ "$(git show FETCH_HEAD:Formula/miris.rb | grep -cF "/releases/download/$SHA/miris_")" -eq 4 ]; then
+            echo "$BRANCH already pins $SHA"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -76,7 +77,7 @@ jobs:
           git switch -C "$BRANCH"
           git commit -qam "$title"
           git push -q --force origin "$BRANCH"
-          body="Points \`Formula/miris.rb\` at [Miris-Inc/miris-cli@$SHA](https://github.com/Miris-Inc/miris-cli/releases/tag/$SHA), the release prd currently names, as version \`$VERSION\`. Hashes were checked against both the $SHA and prd release digests, and the formula passed \`brew style\` and \`brew audit --strict\`. Opened by [this run]($RUN_URL)."
+          body="Points \`Formula/miris.rb\` at [Miris-Inc/miris-cli@$SHA](https://github.com/Miris-Inc/miris-cli/releases/tag/$SHA), the miris build prd currently serves per [its CLI manifest](https://app.miris.com/v1/cli/manifest), as version \`$VERSION\`. Hashes were checked against the $SHA release digests, and the formula passed \`brew style\` and \`brew audit --strict\`. Opened by [this run]($RUN_URL)."
           pr=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number')
           if [ -n "$pr" ]; then
             gh pr edit "$pr" --title "$title" --body "$body"
