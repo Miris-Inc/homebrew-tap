@@ -4,7 +4,7 @@
 class Miris < Formula
   desc "Command-line client for the Miris 3D streaming platform"
   homepage "https://www.miris.com"
-  # Publish time (UTC) of the Miris-Inc/miris-cli prd release; the URLs pin that release's commit tag.
+  # UTC time the tap first saw prd serve this miris commit; the URLs pin that commit's miris-cli release.
   version "2026.10.14.2349"
 
   on_macos do
