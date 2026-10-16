@@ -65,11 +65,16 @@ jobs:
           VERSION: ${{ steps.sync.outputs.version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # The version is stamped per run, so compare the pinned commit rather than the whole formula.
-          if git fetch -q origin "$BRANCH" 2>/dev/null &&
-            [ "$(git show FETCH_HEAD:Formula/miris.rb | grep -cF "/releases/download/$SHA/miris_")" -eq 4 ]; then
-            echo "$BRANCH already pins $SHA"
-            exit 0
+          # The version is stamped per run, so skip only if the branch pins this commit at a version above the base.
+          if git fetch -q origin "$BRANCH" 2>/dev/null; then
+            branch_formula=$(git show FETCH_HEAD:Formula/miris.rb)
+            branch_version=$(sed -nE 's/^  version "([^"]+)"$/\1/p' <<<"$branch_formula")
+            base_version=$(git show HEAD:Formula/miris.rb | sed -nE 's/^  version "([^"]+)"$/\1/p')
+            if [ "$(grep -cF "/releases/download/$SHA/miris_" <<<"$branch_formula")" -eq 4 ] &&
+              [[ $branch_version > $base_version ]]; then
+              echo "$BRANCH already pins $SHA as $branch_version"
+              exit 0
+            fi
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
