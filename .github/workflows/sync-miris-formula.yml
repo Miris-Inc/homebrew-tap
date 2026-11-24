@@ -46,6 +46,7 @@ jobs:
         run: |
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
           brew tap-new --no-git miris-ci/sync
+          brew trust --tap miris-ci/sync
           tap_dir=$(brew --repository miris-ci/sync)
           mkdir -p "$tap_dir/Formula"
           cp Formula/miris.rb "$tap_dir/Formula/"
