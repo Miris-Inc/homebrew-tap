@@ -57,7 +57,7 @@ jobs:
         if: steps.sync.outputs.changed == 'true'
         run: git diff
 
-      - name: Open or update the PR
+      - name: Open and merge the PR
         if: >-
           steps.sync.outputs.changed == 'true' &&
           (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
@@ -74,6 +74,7 @@ jobs:
             if [ "$(grep -cF "/releases/download/$SHA/miris_" <<<"$branch_formula")" -eq 4 ] &&
               [[ $branch_version > $base_version ]]; then
               echo "$BRANCH already pins $SHA as $branch_version"
+              gh pr merge "$BRANCH" --squash
               exit 0
             fi
           fi
@@ -90,3 +91,4 @@ jobs:
           else
             gh pr create --base "$BASE" --head "$BRANCH" --title "$title" --body "$body"
           fi
+          gh pr merge "$BRANCH" --squash
