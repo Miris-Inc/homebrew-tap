@@ -5,29 +5,29 @@ class Miris < Formula
   desc "Command-line client for the Miris 3D streaming platform"
   homepage "https://www.miris.com"
   # UTC time the tap first saw prd serve this miris commit; the URLs pin that commit's miris-cli release.
-  version "2026.12.04.0229"
+  version "2026.12.08.1826"
 
   on_macos do
     on_arm do
-      url "https://github.com/Miris-Inc/miris-cli/releases/download/85dda48/miris_darwin_arm64.zip"
-      sha256 "8c7646bf4e1e88a6a55a5a6afa4783010012e73bb6392494124aa672594396c8"
+      url "https://github.com/Miris-Inc/miris-cli/releases/download/b0df668/miris_darwin_arm64.zip"
+      sha256 "8f46cd404dc27365fa212a5005042dd8d52c8f46ceef44fdb74738fd34138d79"
     end
 
     on_intel do
-      url "https://github.com/Miris-Inc/miris-cli/releases/download/85dda48/miris_darwin_amd64.zip"
-      sha256 "834921930c3534ee75ee93c00ba164039528b05b24fb4a29a62e5a8cb2f3e434"
+      url "https://github.com/Miris-Inc/miris-cli/releases/download/b0df668/miris_darwin_amd64.zip"
+      sha256 "42381aedb0469c7c31cae991c2112e627a4f9dac2006e3e8533ed9213884dfa0"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/Miris-Inc/miris-cli/releases/download/85dda48/miris_linux_arm64.tar.gz"
-      sha256 "765e606c4b32ae840fd45c7fdbbb1297a1bfa92682a715d7e23bf9a7c31bc915"
+      url "https://github.com/Miris-Inc/miris-cli/releases/download/b0df668/miris_linux_arm64.tar.gz"
+      sha256 "5d1238855ffcdc66619e621cba3b4ee4ddf21689e68970b7ed16f088b219dc93"
     end
 
     on_intel do
-      url "https://github.com/Miris-Inc/miris-cli/releases/download/85dda48/miris_linux_amd64.tar.gz"
-      sha256 "2bec9ffa96553d9fc985a266f357c8f99bca7129cd134345a79c3c581382230d"
+      url "https://github.com/Miris-Inc/miris-cli/releases/download/b0df668/miris_linux_amd64.tar.gz"
+      sha256 "0dc5e3c79fd25185c2a94bfcdddcb15bea051d0523811e40ab4586c12958056a"
     end
   end
 
